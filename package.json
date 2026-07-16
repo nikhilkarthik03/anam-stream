@@ -2,10 +2,13 @@
   "name": "anam-stream",
   "version": "0.1.0",
   "private": true,
-  "description": "Demo: drive an Anam avatar from any image + any audio clip (real-time lipsync via audio passthrough)",
+  "description": "Demo: drive an Anam avatar in real time (image + LLM-driven speech, lipsync)",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "start": "node --env-file=.env server.js",
-    "dev": "node --env-file=.env server.js"
+    "dev": "node --env-file=.env dev-server.js",
+    "start": "node --env-file=.env dev-server.js"
   }
 }

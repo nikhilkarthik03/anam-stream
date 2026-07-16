@@ -1,58 +1,79 @@
-# Anam Lipsync Demo
+# Anam Stream Demo
 
-Drive an [Anam](https://anam.ai) AI avatar from **any photo** and **any audio clip** and watch
-real-time, lipsynced video generation. Built on Anam's *audio passthrough* mode — Anam's own
-LLM/TTS is disabled and the avatar lipsyncs directly to the audio you provide.
+A real-time [Anam](https://anam.ai) AI-avatar demo. Pick an avatar (a stock one is
+pre-filled, or upload a photo to create a one-shot avatar), start the stream, then ask
+the avatar questions — its LLM answers and the face lipsyncs to the speech in real time.
 
-## How it works
+The Anam API key stays server-side; the browser only ever receives a short-lived session token.
+
+## Project layout
 
 ```
-Browser (public/)                 Local server (server.js)              Anam API
-─────────────────                 ────────────────────────             ────────
-upload photo        ───────────▶  POST /api/avatar (API key)  ───────▶ POST /v1/avatars      → avatarId
-click Start         ───────────▶  POST /api/session-token      ──────▶ POST /v1/auth/session-token → token
-createClient(token) ─────────────────────── WebRTC ───────────────────────────────────────▶ live avatar video
-audio clip → PCM16 16k mono → base64 chunks ── audio passthrough ─────────────────────────▶ lipsynced frames
+public/                 static frontend (served by Vercel's CDN at /)
+  index.html
+  app.js                Anam JS SDK: createClient → streamToVideoElement → sendUserMessage/talk
+  style.css
+api/                    Vercel serverless functions (auto-detected, served at /api/*)
+  session-token.js      POST /api/session-token  → { sessionToken }
+  avatar.js             POST /api/avatar         → creates a one-shot avatar from a photo
+lib/
+  anam.js               shared Anam API calls (used by both api/* and dev-server.js)
+dev-server.js           LOCAL dev only — mirrors the Vercel setup on http://localhost:3000
 ```
 
-The API key stays on the server. The browser only ever sees a short-lived session token.
+## Run locally
 
-Audio is decoded and resampled entirely in the browser (Web Audio API) to the format Anam
-requires: **PCM signed-16-bit little-endian, 16 kHz, mono**, sent as base64 chunks.
-
-## Setup
-
-Requires Node 18+ (uses built-in `fetch`, `FormData`, and `--env-file`).
+Requires Node 18+ (uses built-in `fetch`, `FormData`, `--env-file`).
 
 ```bash
-cp .env.example .env       # then paste your Anam API key into .env
-npm start                  # http://localhost:3000
+cp .env.example .env       # paste your Anam API key into .env
+npm run dev                # → http://localhost:3000
 ```
 
-Open http://localhost:3000 and:
+Then: **Start stream** → type a message → **Send to LLM** (or press Enter). *Say verbatim*
+makes the avatar speak your exact text without the LLM.
 
-1. **Avatar** — upload a photo to create a one-shot avatar, *or* paste an existing avatar ID
-   from Anam Lab (faster / more reliable for a demo).
-2. **Audio** — upload a `.wav` / `.mp3` / `.m4a` clip.
-3. **Generate** — click *Start & lipsync*.
+## Deploy to Vercel
 
-## Notes & caveats
+There's no build step — Vercel serves `public/` statically and runs `api/*.js` as functions.
 
-- **Paid features.** Custom avatars and audio passthrough require an Anam plan with API access.
-- **One-shot avatar readiness.** Creating an avatar from a photo may take a moment to become
-  usable. If the session errors right after creating an avatar, wait a few seconds and retry, or
-  use an existing avatar ID from Anam Lab.
-- **SDK method names.** The audio-passthrough call is `createAudioPassthroughStream(...)` in
-  current SDKs; `app.js` also falls back to `createAgentAudioInputStream(...)` for older builds.
-  If your installed SDK differs, check the console log and adjust in `public/app.js`.
-- The SDK is loaded from `https://esm.sh/@anam-ai/js-sdk` for the plain-HTML setup, so the demo
-  needs internet access in the browser.
+### 1. Push to a Git repo and import
 
-## Files
+```bash
+git add -A && git commit -m "Anam stream demo"
+git push        # to GitHub/GitLab/Bitbucket
+```
 
-| File | Role |
-|---|---|
-| `server.js` | Zero-dep server: mints session tokens, creates avatars, serves static files |
-| `public/index.html` | UI shell |
-| `public/app.js` | Audio conversion + Anam SDK streaming |
-| `public/style.css` | Styling |
+In the [Vercel dashboard](https://vercel.com/new): **Add New → Project → import the repo.**
+- **Framework Preset:** `Other` (no build command, output directory `public`).
+- Leave build/output settings at their defaults.
+
+### 2. Set the environment variable
+
+In the Vercel project: **Settings → Environment Variables**, add:
+
+| Name | Value | Environments |
+|---|---|---|
+| `ANAM_API_KEY` | your Anam key | Production, Preview, Development |
+
+(Do **not** set `PORT` — Vercel manages that. `PORT` is only used by `dev-server.js` locally.)
+Redeploy after adding the variable so the functions pick it up.
+
+### Or deploy from the CLI
+
+```bash
+npm i -g vercel
+vercel                                    # first run links/creates the project
+vercel env add ANAM_API_KEY production    # paste the key when prompted
+vercel --prod                             # deploy to production
+```
+
+## Notes
+
+- **Custom avatars & LLM/voice are paid Anam features** — you need a plan with API access.
+- **Avatar upload size:** Vercel serverless request bodies are capped at ~4.5 MB, so use a
+  reasonably sized photo. The default stock avatar needs no upload.
+- The SDK is loaded from `https://esm.sh/@anam-ai/js-sdk@4.7.0` (pinned to Anam's demo version),
+  so the browser needs internet access.
+- Custom-audio *passthrough* (lipsync to your own audio clip) is a separate Anam mode that isn't
+  wired up here — this demo uses the LLM/voice conversational path, which streams reliably.

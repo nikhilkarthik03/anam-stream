@@ -79,7 +79,9 @@ createAvatarBtn.addEventListener("click", async () => {
     const res = await fetch("/api/avatar", {
       method: "POST",
       headers: {
-        "content-type": selectedImageFile.type || "image/jpeg",
+        // octet-stream so Vercel exposes the body as a Buffer server-side
+        "content-type": "application/octet-stream",
+        "x-content-type": selectedImageFile.type || "image/jpeg",
         "x-filename": selectedImageFile.name || "avatar.jpg",
       },
       body: selectedImageFile,
