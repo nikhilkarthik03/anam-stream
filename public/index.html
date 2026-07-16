@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Anam Lipsync Demo</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <h1>Anam Lipsync Demo</h1>
+        <p class="sub">
+          Provide any <strong>photo</strong> and any <strong>audio clip</strong> to see real-time,
+          lipsynced avatar generation via Anam's audio&nbsp;passthrough.
+        </p>
+      </header>
+
+      <section class="grid">
+        <!-- LEFT: controls -->
+        <div class="panel">
+          <!-- Step 1: avatar -->
+          <div class="step">
+            <div class="step-head"><span class="num">1</span> Choose an avatar</div>
+
+            <label class="field">
+              <span>Upload a photo (creates a one-shot avatar)</span>
+              <input type="file" id="imageInput" accept="image/*" />
+            </label>
+            <img id="imagePreview" alt="" hidden />
+            <button id="createAvatarBtn" class="btn" disabled>Create avatar from photo</button>
+
+            <div class="or">— or —</div>
+
+            <label class="field">
+              <span>Use an existing avatar ID (from Anam Lab)</span>
+              <input
+                type="text"
+                id="avatarIdInput"
+                placeholder="e.g. 49a2d8a1-…"
+                value="30fa96d0-26c4-4e55-94a0-517025942e18"
+              />
+            </label>
+
+            <p class="hint" id="avatarStatus">Using default avatar (Cara). Ready to start.</p>
+          </div>
+
+          <!-- Step 2: connect -->
+          <div class="step">
+            <div class="step-head"><span class="num">2</span> Start the avatar</div>
+            <div class="row">
+              <button id="startBtn" class="btn primary" disabled>Start stream</button>
+              <button id="stopBtn" class="btn" disabled>Stop</button>
+            </div>
+          </div>
+
+          <!-- Step 3: talk -->
+          <div class="step">
+            <div class="step-head"><span class="num">3</span> Ask the avatar</div>
+            <label class="field">
+              <span>Type a question or message, then Send</span>
+              <textarea id="askInput" rows="2" placeholder="e.g. Tell me about yourself"></textarea>
+            </label>
+            <div class="row">
+              <button id="askBtn" class="btn primary" disabled>Send to LLM</button>
+              <button id="sayBtn" class="btn" disabled title="Speak this text verbatim (no LLM)">
+                Say verbatim
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: video -->
+        <div class="panel video-panel">
+          <div class="video-frame">
+            <video id="avatarVideo" autoplay playsinline></video>
+            <div id="videoOverlay" class="overlay">Avatar stream will appear here</div>
+          </div>
+          <div class="log" id="log"></div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
