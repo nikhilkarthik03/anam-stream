@@ -16,9 +16,12 @@ const imageInput = $("imageInput");
 const imagePreview = $("imagePreview");
 const createAvatarBtn = $("createAvatarBtn");
 const avatarIdInput = $("avatarIdInput");
+const idType = $("idType");
 const avatarStatus = $("avatarStatus");
 const startBtn = $("startBtn");
 const stopBtn = $("stopBtn");
+const muteBtn = $("muteBtn");
+const micStatus = $("micStatus");
 const askInput = $("askInput");
 const askBtn = $("askBtn");
 const sayBtn = $("sayBtn");
@@ -29,6 +32,15 @@ const logEl = $("log");
 let selectedImageFile = null;
 let createdAvatarId = null;
 let anamClient = null;
+let micMuted = true; // start muted so the avatar doesn't listen until asked
+
+function applyMuteUI() {
+  muteBtn.textContent = micMuted ? "🔇 Unmute mic" : "🎤 Mute mic";
+  micStatus.textContent = micMuted
+    ? "Mic is muted — the avatar won't hear you until you unmute."
+    : "Mic is live — the avatar is listening and will respond to your voice.";
+  micStatus.className = micMuted ? "hint" : "hint ok";
+}
 
 // --- tiny logger -------------------------------------------------------------
 function log(msg, cls = "") {
@@ -39,12 +51,20 @@ function log(msg, cls = "") {
   logEl.scrollTop = logEl.scrollHeight;
 }
 
-function currentAvatarId() {
-  return avatarIdInput.value.trim() || createdAvatarId;
+// Build the /api/session-token body. A manually-entered ID wins and its type
+// (persona vs avatar) comes from the selector; otherwise use a photo-created
+// avatar id.
+function tokenRequestBody() {
+  const manual = avatarIdInput.value.trim();
+  if (manual) {
+    return idType.value === "persona" ? { personaId: manual } : { avatarId: manual };
+  }
+  if (createdAvatarId) return { avatarId: createdAvatarId };
+  return null;
 }
 
 function refreshStartState() {
-  startBtn.disabled = !(currentAvatarId() && !anamClient);
+  startBtn.disabled = !(tokenRequestBody() && !anamClient);
 }
 
 function setTalkEnabled(on) {
@@ -62,13 +82,17 @@ imageInput.addEventListener("change", () => {
   }
 });
 
-avatarIdInput.addEventListener("input", () => {
-  if (avatarIdInput.value.trim()) {
-    avatarStatus.textContent = `Using avatar ID: ${avatarIdInput.value.trim()}`;
+function updateIdStatus() {
+  const id = avatarIdInput.value.trim();
+  if (id) {
+    const kind = idType.value === "persona" ? "persona" : "avatar";
+    avatarStatus.textContent = `Using ${kind} ID: ${id}`;
     avatarStatus.className = "hint ok";
   }
   refreshStartState();
-});
+}
+avatarIdInput.addEventListener("input", updateIdStatus);
+idType.addEventListener("change", updateIdStatus);
 
 createAvatarBtn.addEventListener("click", async () => {
   if (!selectedImageFile) return;
@@ -107,16 +131,16 @@ createAvatarBtn.addEventListener("click", async () => {
 
 // --- Step 2: start / stream --------------------------------------------------
 startBtn.addEventListener("click", async () => {
-  const avatarId = currentAvatarId();
-  if (!avatarId) return;
+  const body = tokenRequestBody();
+  if (!body) return;
   startBtn.disabled = true;
 
   try {
-    log("Requesting session token…", "t");
+    log(`Requesting session token (${Object.keys(body)[0]}=${Object.values(body)[0]})…`, "t");
     const tokRes = await fetch("/api/session-token", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ avatarId }),
+      body: JSON.stringify(body),
     });
     const tokData = await tokRes.json();
     if (!tokRes.ok) throw new Error(tokData.detail || tokData.error || `HTTP ${tokRes.status}`);
@@ -128,7 +152,18 @@ startBtn.addEventListener("click", async () => {
     videoOverlay.hidden = true;
     stopBtn.disabled = false;
     setTalkEnabled(true);
-    log("Stream live. Ask the avatar something.", "s");
+
+    // Start with the mic muted so ambient audio doesn't trigger responses.
+    micMuted = true;
+    try {
+      anamClient.muteInputAudio();
+    } catch {
+      /* some sessions have no input audio; ignore */
+    }
+    muteBtn.disabled = false;
+    applyMuteUI();
+
+    log("Stream live. Ask via text, or unmute the mic to talk.", "s");
   } catch (err) {
     log("Start error: " + err.message, "e");
     await teardown();
@@ -137,6 +172,23 @@ startBtn.addEventListener("click", async () => {
 });
 
 stopBtn.addEventListener("click", teardown);
+
+muteBtn.addEventListener("click", () => {
+  if (!anamClient) return;
+  try {
+    if (micMuted) {
+      anamClient.unmuteInputAudio();
+      micMuted = false;
+    } else {
+      anamClient.muteInputAudio();
+      micMuted = true;
+    }
+    applyMuteUI();
+    log(micMuted ? "Mic muted." : "Mic unmuted — talk to the avatar.", "t");
+  } catch (err) {
+    log("Mic toggle error: " + err.message, "e");
+  }
+});
 
 // --- Step 3: talk ------------------------------------------------------------
 askBtn.addEventListener("click", async () => {
@@ -182,6 +234,9 @@ async function teardown() {
   }
   anamClient = null;
   stopBtn.disabled = true;
+  muteBtn.disabled = true;
+  micMuted = true;
+  applyMuteUI();
   setTalkEnabled(false);
   videoOverlay.hidden = false;
   refreshStartState();

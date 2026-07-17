@@ -50,14 +50,14 @@ function readBody(req) {
 }
 
 async function handleSessionToken(req, res) {
-  let avatarId;
+  let personaId, avatarId;
   try {
-    ({ avatarId } = JSON.parse((await readBody(req)).toString("utf8")));
+    ({ personaId, avatarId } = JSON.parse((await readBody(req)).toString("utf8")));
   } catch {
-    return sendJson(res, 400, { error: "Body must be JSON with an avatarId." });
+    return sendJson(res, 400, { error: "Body must be JSON." });
   }
-  if (!avatarId) return sendJson(res, 400, { error: "avatarId is required." });
-  const sessionToken = await createSessionToken(avatarId);
+  if (!personaId && !avatarId) return sendJson(res, 400, { error: "personaId or avatarId is required." });
+  const sessionToken = await createSessionToken({ personaId, avatarId });
   return sendJson(res, 200, { sessionToken });
 }
 

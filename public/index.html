@@ -34,16 +34,23 @@
             <div class="or">— or —</div>
 
             <label class="field">
-              <span>Use an existing avatar ID (from Anam Lab)</span>
+              <span>Use an existing ID (from Anam Lab)</span>
               <input
                 type="text"
                 id="avatarIdInput"
                 placeholder="e.g. 49a2d8a1-…"
-                value="30fa96d0-26c4-4e55-94a0-517025942e18"
+                value="63ee866c-9e93-4b50-a061-ba88d1a0e8a7"
               />
             </label>
+            <label class="field">
+              <span>This ID is a…</span>
+              <select id="idType">
+                <option value="persona">Persona ID (published persona)</option>
+                <option value="avatar">Avatar ID (face only, uses default voice/LLM)</option>
+              </select>
+            </label>
 
-            <p class="hint" id="avatarStatus">Using default avatar (Cara). Ready to start.</p>
+            <p class="hint" id="avatarStatus">Using your published persona. Ready to start.</p>
           </div>
 
           <!-- Step 2: connect -->
@@ -52,7 +59,11 @@
             <div class="row">
               <button id="startBtn" class="btn primary" disabled>Start stream</button>
               <button id="stopBtn" class="btn" disabled>Stop</button>
+              <button id="muteBtn" class="btn" disabled title="Toggle your microphone into the conversation">
+                🔇 Unmute mic
+              </button>
             </div>
+            <p class="hint" id="micStatus">Mic is muted — the avatar won't hear you until you unmute.</p>
           </div>
 
           <!-- Step 3: talk -->

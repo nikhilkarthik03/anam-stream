@@ -48,7 +48,7 @@ header h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .field > span { font-size: 13px; color: var(--muted); }
 
-input[type="text"], input[type="file"], textarea {
+input[type="text"], input[type="file"], textarea, select {
   width: 100%; padding: 10px 12px;
   background: var(--panel-2); border: 1px solid var(--border);
   border-radius: 10px; color: var(--text); font-size: 14px;
